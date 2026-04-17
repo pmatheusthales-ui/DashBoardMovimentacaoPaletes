@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - Movimentação de Paletes</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      color: #333;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin-bottom: 6px;
+      color: #1f3c88;
+      font-size: 28px;
+    }
+
+    .subtitulo {
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #666;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      color: #666;
+    }
+
+    .valor {
+      font-size: 28px;
+      font-weight: bold;
+      color: #1f3c88;
+    }
+
+    .obs {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #777;
+      line-height: 1.5;
+    }
+
+    .destaque {
+      background: #1f3c88;
+      color: white;
+    }
+
+    .destaque h2,
+    .destaque .valor,
+    .destaque .obs {
+      color: white;
+    }
+
+    .secao {
+      margin-top: 25px;
+      margin-bottom: 10px;
+      font-size: 20px;
+      color: #1f3c88;
+      font-weight: bold;
+    }
+
+    .progress-card {
+      background: white;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    .linha-input {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .linha-input label {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .linha-input input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      width: 180px;
+      font-size: 14px;
+    }
+
+    .texto-progresso {
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .barra-container {
+      width: 100%;
+      height: 26px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .barra-progresso {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #16a34a);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .tabela-wrapper {
+      overflow-x: auto;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      min-width: 980px;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #1f3c88;
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tr:hover {
+      background: #fafafa;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .a { background: #2563eb; }
+    .b { background: #f59e0b; }
+    .c { background: #10b981; }
+
+    .tag-rua {
+      display: inline-block;
+      background: #eef2ff;
+      color: #1f3c88;
+      border: 1px solid #c7d2fe;
+      border-radius: 999px;
+      padding: 4px 8px;
+      margin: 2px 4px 2px 0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ok {
+      color: #166534;
+      font-weight: bold;
+    }
+
+    .alerta {
+      color: #92400e;
+      font-weight: bold;
+    }
+
+    .neutro {
+      color: #6b7280;
+      font-weight: bold;
+    }
+
+    .rodape {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #666;
+      line-height: 1.6;
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    @media (max-width: 900px) {
+      .valor { font-size: 22px; }
+      th, td { font-size: 12px; padding: 10px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Dashboard de Movimentação de Paletes</h1>
+    <p class="subtitulo">
+      Base consolidada dos SKUs com <strong>posições por rua</strong>, <strong>curva ABC</strong>,
+      <strong>Jan a Mar</strong>, <strong>média mensal</strong> e
+      <strong>tempo médio de 5 minutos por movimentação</strong>.
+      <br />
+      Premissas do cálculo: <strong>1 posição = 1 palete</strong> |
+      <strong>1 operador = 12 paletes/h</strong> |
+      <strong>2 operadores = 24 paletes/h</strong> |
+      <strong>escala 5x2 = 8h/dia</strong>.
+    </p>
+
+    <div class="cards">
+      <div class="card">
+        <h2>Total de posições</h2>
+        <div class="valor" id="totalPosicoes">0</div>
+        <div class="obs">Somatório das posições de todos os SKUs.</div>
+      </div>
+
+      <div class="card">
+        <h2>Total Jan a Mar</h2>
+        <div class="valor" id="totalJanMar">0</div>
+        <div class="obs">Volume consolidado do período informado.</div>
+      </div>
+
+      <div class="card">
+        <h2>Média mensal consolidada</h2>
+        <div class="valor" id="mediaMensalTotal">0</div>
+        <div class="obs">Soma das médias mensais da base.</div>
+      </div>
+
+      <div class="card destaque">
+        <h2>Maior dispersão por ruas</h2>
+        <div class="valor" id="maiorDispersao">0 ruas</div>
+        <div class="obs" id="itensMaiorDispersao">-</div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h2>Total com 1 operador</h2>
+        <div class="valor" id="tempoTotal1">0h00</div>
+        <div class="obs">Tempo para movimentar todas as posições.</div>
+      </div>
+
+      <div class="card">
+        <h2>Total com 2 operadores</h2>
+        <div class="valor" id="tempoTotal2">0h00</div>
+        <div class="obs">Tempo dividido entre 2 operadores.</div>
+      </div>
+
+      <div class="card">
+        <h2>Dias úteis 5x2 - 1 operador</h2>
+        <div class="valor" id="dias1">0,0 dias</div>
+        <div class="obs">Considerando 8 horas por dia.</div>
+      </div>
+
+      <div class="card">
+        <h2>Dias úteis 5x2 - 2 operadores</h2>
+        <div class="valor" id="dias2">0,0 dias</div>
+        <div class="obs">Considerando 8 horas por dia.</div>
+      </div>
+    </div>
+
+    <div class="secao">Evolução da movimentação</div>
+    <div class="progress-card">
+      <div class="linha-input">
+        <label for="inputMovimentados">Paletes movimentados:</label>
+        <input type="number" id="inputMovimentados" value="0" min="0" />
+      </div>
+
+      <div class="texto-progresso" id="textoProgresso">
+        0 de 0 paletes movimentados (0,0%)
+      </div>
+
+      <div class="barra-container">
+        <div class="barra-progresso" id="barraProgresso"></div>
+      </div>
+
+      <div class="obs" style="margin-top: 10px;" id="tempoRestanteTexto">
+        Tempo restante com 1 operador: 0h00 | com 2 operadores: 0h00
+      </div>
+    </div>
+
+    <div class="secao">Resumo por SKU</div>
+    <div class="tabela-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>BLD</th>
+            <th>Curva</th>
+            <th>Jan a Mar</th>
+            <th>Média mensal</th>
+            <th>Tempo médio por mov.</th>
+            <th>Posições</th>
+            <th>Qtde de ruas</th>
+            <th>Rua predominante</th>
+            <th>% concentração</th>
+            <th>Leitura logística</th>
+            <th>Tempo - 1 operador</th>
+            <th>Tempo - 2 operadores</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaResumo"></tbody>
+      </table>
+    </div>
+
+    <div class="secao">Detalhamento por rua</div>
+    <div class="tabela-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>BLD</th>
+            <th>A0</th>
+            <th>A1</th>
+            <th>A</th>
+            <th>B</th>
+            <th>C</th>
+            <th>D</th>
+            <th>E</th>
+            <th>F</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaRuas"></tbody>
+      </table>
+    </div>
+
+    <div class="rodape">
+      <strong>Leitura para apresentação:</strong><br />
+      1. Este painel une a visão de <strong>volume</strong>, <strong>curva</strong>,
+      <strong>posições</strong> e <strong>distribuição por ruas</strong>.<br />
+      2. A coluna <strong>Rua predominante</strong> agora é calculada com base na
+      <strong>contagem real por rua</strong>.<br />
+      3. O percentual de concentração mostra quanto do SKU está concentrado na rua mais representativa.<br />
+      4. Quanto maior a dispersão entre ruas, maior tende a ser a complexidade operacional da movimentação.
+    </div>
+  </div>
+
+  <script>
+    const dados = [
+      {
+        sku: "B09945021",
+        bld: "EB",
+        janMar: 1660,
+        mediaMensal: 555,
+        curva: "A",
+        tempoMedio: "00:05:00",
+        distribuicaoRuas: { A0: 21, A1: 5, A: 0, B: 6, C: 10, D: 10, E: 1, F: 4 }
+      },
+      {
+        sku: "B09945026",
+        bld: "EB",
+        janMar: 8640,
+        mediaMensal: 2880,
+        curva: "A",
+        tempoMedio: "00:05:00",
+        distribuicaoRuas: { A0: 6, A1: 0, A: 13, B: 36, C: 8, D: 2, E: 9, F: 10 }
+      },
+      {
+        sku: "B09945549",
+        bld: "EB",
+        janMar: 3299,
+        mediaMensal: 1100,
+        curva: "A",
+        tempoMedio: "00:05:00",
+        distribuicaoRuas: { A0: 4, A1: 3, A: 15, B: 25, C: 17, D: 4, E: 6, F: 4 }
+      },
+      {
+        sku: "B09945610",
+        bld: "EB",
+        janMar: 998,
+        mediaMensal: 333,
+        curva: "B",
+        tempoMedio: "00:05:00",
+        distribuicaoRuas: { A0: 1, A1: 37, A: 0, B: 1, C: 2, D: 7, E: 6, F: 7 }
+      },
+      {
+        sku: "B09946770",
+        bld: "EB",
+        janMar: 486,
+        mediaMensal: 162,
+        curva: "C",
+        tempoMedio: "00:05:00",
+        distribuicaoRuas: { A0: 0, A1: 2, A: 5, B: 14, C: 20, D: 6, E: 5, F: 1 }
+      },
+      {
+        sku: "B09947083",
+        bld: "EB",
+        janMar: 820,
+        mediaMensal: 273,
+        curva: "C",
+        tempoMedio: "00:05:00",
+        distribuicaoRuas: { A0: 4, A1: 19, A: 9, B: 3, C: 19, D: 22, E: 14, F: 12 }
+      }
+    ];
+
+    const tempoPorMovimentacao = 5; // minutos
+    const jornadaDia = 8; // horas
+    const ordemRuas = ["A0", "A1", "A", "B", "C", "D", "E", "F"];
+
+    function getPosicoes(item) {
+      return Object.values(item.distribuicaoRuas).reduce((acc, val) => acc + val, 0);
+    }
+
+    function getRuasAtivas(item) {
+      return ordemRuas.filter(rua => (item.distribuicaoRuas[rua] || 0) > 0);
+    }
+
+    function formatarNumero(valor) {
+      return valor.toLocaleString("pt-BR");
+    }
+
+    function formatarTempo(minutosTotais) {
+      const horas = Math.floor(minutosTotais / 60);
+      let minutos = Math.round(minutosTotais % 60);
+
+      if (minutos === 60) {
+        return `${horas + 1}h00`;
+      }
+
+      return `${horas}h${String(minutos).padStart(2, "0")}`;
+    }
+
+    function formatarDias(minutosTotais) {
+      const horas = minutosTotais / 60;
+      const dias = horas / jornadaDia;
+      return dias.toFixed(1).replace(".", ",") + " dias";
+    }
+
+    function tempoPorPosicoes(posicoes, operadores = 1) {
+      return (posicoes * tempoPorMovimentacao) / operadores;
+    }
+
+    function classeCurva(curva) {
+      if (curva === "A") return "a";
+      if (curva === "B") return "b";
+      return "c";
+    }
+
+    function getRuaPredominante(item) {
+      const entradas = Object.entries(item.distribuicaoRuas).filter(([_, qtd]) => qtd > 0);
+
+      let maiorRua = "";
+      let maiorQtd = 0;
+      let empate = false;
+
+      for (const [rua, qtd] of entradas) {
+        if (qtd > maiorQtd) {
+          maiorRua = rua;
+          maiorQtd = qtd;
+          empate = false;
+        } else if (qtd === maiorQtd) {
+          empate = true;
+        }
+      }
+
+      if (empate) return `Empate (${maiorQtd})`;
+      return `${maiorRua} (${maiorQtd})`;
+    }
+
+    function getMaiorQtdRua(item) {
+      return Math.max(...Object.values(item.distribuicaoRuas));
+    }
+
+    function getPercentualConcentracao(item) {
+      const posicoes = getPosicoes(item);
+      const maiorQtd = getMaiorQtdRua(item);
+      return (maiorQtd / posicoes) * 100;
+    }
+
+    function getLeituraLogistica(item) {
+      const ruasAtivas = getRuasAtivas(item).length;
+      const concentracao = getPercentualConcentracao(item);
+
+      if (ruasAtivas >= 8 && concentracao < 30) {
+        return "Alta dispersão entre ruas";
+      }
+
+      if (ruasAtivas >= 7 && concentracao < 40) {
+        return "Dispersão moderada";
+      }
+
+      return "Boa concentração operacional";
+    }
+
+    function getClasseLeitura(item) {
+      const leitura = getLeituraLogistica(item);
+      if (leitura.includes("Alta")) return "alerta";
+      if (leitura.includes("moderada")) return "neutro";
+      return "ok";
+    }
+
+    function preencherResumoCards() {
+      const totalPosicoes = dados.reduce((acc, item) => acc + getPosicoes(item), 0);
+      const totalJanMar = dados.reduce((acc, item) => acc + item.janMar, 0);
+      const mediaMensalTotal = dados.reduce((acc, item) => acc + item.mediaMensal, 0);
+
+      const tempoTotal1Min = tempoPorPosicoes(totalPosicoes, 1);
+      const tempoTotal2Min = tempoPorPosicoes(totalPosicoes, 2);
+
+      document.getElementById("totalPosicoes").textContent = formatarNumero(totalPosicoes);
+      document.getElementById("totalJanMar").textContent = formatarNumero(totalJanMar);
+      document.getElementById("mediaMensalTotal").textContent = formatarNumero(mediaMensalTotal);
+      document.getElementById("tempoTotal1").textContent = formatarTempo(tempoTotal1Min);
+      document.getElementById("tempoTotal2").textContent = formatarTempo(tempoTotal2Min);
+      document.getElementById("dias1").textContent = formatarDias(tempoTotal1Min);
+      document.getElementById("dias2").textContent = formatarDias(tempoTotal2Min);
+
+      const maiorQtRuas = Math.max(...dados.map(item => getRuasAtivas(item).length));
+      const itensMaiorDispersao = dados
+        .filter(item => getRuasAtivas(item).length === maiorQtRuas)
+        .map(item => item.sku)
+        .join(" e ");
+
+      document.getElementById("maiorDispersao").textContent = `${maiorQtRuas} ruas`;
+      document.getElementById("itensMaiorDispersao").textContent = itensMaiorDispersao;
+    }
+
+    function preencherTabelaResumo() {
+      const tbody = document.getElementById("tabelaResumo");
+
+      tbody.innerHTML = dados.map(item => {
+        const posicoes = getPosicoes(item);
+        const qtdeRuas = getRuasAtivas(item).length;
+        const ruaPredominante = getRuaPredominante(item);
+        const concentracao = getPercentualConcentracao(item);
+        const leitura = getLeituraLogistica(item);
+        const tempo1 = formatarTempo(tempoPorPosicoes(posicoes, 1));
+        const tempo2 = formatarTempo(tempoPorPosicoes(posicoes, 2));
+
+        return `
+          <tr>
+            <td><strong>${item.sku}</strong></td>
+            <td>${item.bld}</td>
+            <td><span class="badge ${classeCurva(item.curva)}">${item.curva}</span></td>
+            <td>${formatarNumero(item.janMar)}</td>
+            <td>${formatarNumero(item.mediaMensal)}</td>
+            <td>${item.tempoMedio}</td>
+            <td>${posicoes}</td>
+            <td>${qtdeRuas}</td>
+            <td>${ruaPredominante}</td>
+            <td>${concentracao.toFixed(1).replace(".", ",")}%</td>
+            <td><span class="${getClasseLeitura(item)}">${leitura}</span></td>
+            <td>${tempo1}</td>
+            <td>${tempo2}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function preencherTabelaRuas() {
+      const tbody = document.getElementById("tabelaRuas");
+
+      tbody.innerHTML = dados.map(item => {
+        const total = getPosicoes(item);
+
+        return `
+          <tr>
+            <td><strong>${item.sku}</strong></td>
+            <td>${item.bld}</td>
+            <td>${item.distribuicaoRuas.A0 || 0}</td>
+            <td>${item.distribuicaoRuas.A1 || 0}</td>
+            <td>${item.distribuicaoRuas.A || 0}</td>
+            <td>${item.distribuicaoRuas.B || 0}</td>
+            <td>${item.distribuicaoRuas.C || 0}</td>
+            <td>${item.distribuicaoRuas.D || 0}</td>
+            <td>${item.distribuicaoRuas.E || 0}</td>
+            <td>${item.distribuicaoRuas.F || 0}</td>
+            <td><strong>${total}</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function atualizarBarra() {
+      const totalPosicoes = dados.reduce((acc, item) => acc + getPosicoes(item), 0);
+
+      const input = document.getElementById("inputMovimentados");
+      const barra = document.getElementById("barraProgresso");
+      const texto = document.getElementById("textoProgresso");
+      const tempoRestanteTexto = document.getElementById("tempoRestanteTexto");
+
+      let movimentados = Number(input.value);
+
+      if (isNaN(movimentados) || movimentados < 0) movimentados = 0;
+      if (movimentados > totalPosicoes) movimentados = totalPosicoes;
+
+      const percentual = (movimentados / totalPosicoes) * 100;
+      const restantes = totalPosicoes - movimentados;
+
+      const tempoRestante1 = tempoPorPosicoes(restantes, 1);
+      const tempoRestante2 = tempoPorPosicoes(restantes, 2);
+
+      barra.style.width = percentual + "%";
+      texto.textContent = `${movimentados} de ${totalPosicoes} paletes movimentados (${percentual.toFixed(1).replace(".", ",")}%)`;
+      tempoRestanteTexto.textContent = `Tempo restante com 1 operador: ${formatarTempo(tempoRestante1)} | com 2 operadores: ${formatarTempo(tempoRestante2)}`;
+    }
+
+    preencherResumoCards();
+    preencherTabelaResumo();
+    preencherTabelaRuas();
+    atualizarBarra();
+
+    document.getElementById("inputMovimentados").addEventListener("input", atualizarBarra);
+  </script>
+</body>
+</html>
